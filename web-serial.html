@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Отправка файла через COM-порт</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 100%;
+            width: 100%;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 120px);
+            min-height: 600px;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .section {
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .section-title {
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 18px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        select, input[type="file"], input[type="number"], input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .inline-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .inline-controls > * {
+            flex: 1;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .checkbox-group label {
+            margin-bottom: 0;
+            cursor: pointer;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-right: 10px;
+            margin-top: 10px;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .stop-btn {
+            background: linear-gradient(135deg, #f56565 0%, #ed64a6 100%);
+        }
+
+        .request-port-btn {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            margin-left: 10px;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);
+        }
+
+        .save-log-btn {
+            background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+        }
+
+        .manual-send {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .manual-send input {
+            flex: 1;
+        }
+
+        .manual-send button {
+            margin-top: 0;
+            white-space: nowrap;
+        }
+
+        .log-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 300px;
+        }
+
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .log-area {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border-radius: 10px;
+            padding: 15px;
+            flex: 1;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 5px;
+            border-left: 3px solid;
+            animation: fadeIn 0.3s;
+            font-family: 'Courier New', monospace;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+
+        .log-info {
+            border-left-color: #4caf50;
+        }
+
+        .log-error {
+            border-left-color: #f44336;
+            color: #ff8a80;
+        }
+
+        .log-success {
+            border-left-color: #2196f3;
+        }
+
+        .log-send {
+            border-left-color: #ff9800;
+        }
+
+        .log-receive {
+            border-left-color: #9c27b0;
+        }
+
+        .timestamp {
+            color: #888;
+            margin-right: 10px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .status-connected {
+            background: #4caf50;
+            color: white;
+        }
+
+        .status-disconnected {
+            background: #f44336;
+            color: white;
+        }
+
+        .progress {
+            margin-top: 10px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 5px;
+            text-align: center;
+            font-size: 12px;
+            transition: width 0.3s;
+            width: 0%;
+        }
+
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                padding: 15px;
+                height: auto;
+            }
+            
+            .controls {
+                grid-template-columns: 1fr;
+            }
+            
+            button {
+                padding: 8px 16px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📁 Отправка файла через COM-порт</h1>
+            <p>Построчная отправка данных с заданным интервалом</p>
+        </div>
+        
+        <div class="content">
+            <div class="controls">
+                <div class="section">
+                    <div class="section-title">🔌 Настройки COM-порта</div>
+                    <div class="control-group">
+                        <label>Выберите COM-порт:</label>
+                        <div class="button-group">
+                            <select id="portSelect" style="flex: 1;">
+                                <option value="">-- Сначала запросите порт --</option>
+                            </select>
+                            <button id="requestPortBtn" class="request-port-btn">🔍 Запросить порт</button>
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <label>Скорость (baud rate):</label>
+                        <select id="baudRate">
+                            <option value="9600">9600</option>
+                            <option value="19200">19200</option>
+                            <option value="38400">38400</option>
+                            <option value="57600">57600</option>
+                            <option value="115200" selected>115200</option>
+                        </select>
+                    </div>
+                    <div class="button-group">
+                        <button id="connectBtn" disabled>Подключиться</button>
+                        <button id="disconnectBtn" disabled>Отключиться</button>
+                        <span id="status" class="status status-disconnected">Отключено</span>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">📝 Ручная отправка</div>
+                    <div class="control-group">
+                        <label>Символ конца строки:</label>
+                        <select id="lineEnding">
+                            <option value="\r\n">CR+LF (\\r\\n) - Windows</option>
+                            <option value="\n">LF (\\n) - Linux/Mac</option>
+                            <option value="\r">CR (\\r) - Old Mac</option>
+                            <option value="">Нет символа конца строки</option>
+                        </select>
+                    </div>
+                    <div class="manual-send">
+                        <input type="text" id="manualInput" placeholder="Введите строку для отправки...">
+                        <button id="sendManualBtn" class="send-btn" disabled>📤 Отправить</button>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">📄 Отправка из файла</div>
+                    <div class="control-group">
+                        <label>Файл для отправки (построчно):</label>
+                        <input type="file" id="fileInput" accept=".txt,.csv,.log">
+                    </div>
+                    <div class="control-group">
+                        <label>Интервал между строками (мс):</label>
+                        <input type="number" id="interval" value="1000" min="100" step="100">
+                    </div>
+                    <div class="button-group">
+                        <button id="startBtn" disabled>▶ Начать отправку</button>
+                        <button id="stopBtn" disabled class="stop-btn">⏹ Остановить</button>
+                    </div>
+                    <div class="progress" id="progress" style="display: none;">
+                        <div class="progress-bar" id="progressBar">0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="log-container">
+                <div class="log-header">
+                    <div class="section-title" style="margin-bottom: 0;">📋 Лог отправки</div>
+                    <div class="button-group">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="showTimestamp" checked>
+                            <label for="showTimestamp">Временные метки</label>
+                        </div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="showReceived" checked>
+                            <label for="showReceived">Показывать полученные</label>
+                        </div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="newlineTimestamp" checked>
+                            <label for="newlineTimestamp">Метка после перевода строки</label>
+                        </div>
+                        <button id="saveLogBtn" class="save-log-btn">💾 Сохранить лог</button>
+                        <button id="clearLogBtn">🗑 Очистить</button>
+                    </div>
+                </div>
+                <div class="log-area" id="logArea">
+                    <div class="log-entry log-info">
+                        Готов к работе. Нажмите "Запросить порт" для начала работы.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let port = null;
+        let reader = null;
+        let writer = null;
+        let isConnected = false;
+        let isSending = false;
+        let sendInterval = null;
+        let linesToSend = [];
+        let currentLineIndex = 0;
+        let totalLines = 0;
+        let availablePorts = [];
+        let receiveBuffer = '';
+        let lastTimestamp = null;
+
+        // DOM элементы
+        const portSelect = document.getElementById('portSelect');
+        const requestPortBtn = document.getElementById('requestPortBtn');
+        const baudRateSelect = document.getElementById('baudRate');
+        const connectBtn = document.getElementById('connectBtn');
+        const disconnectBtn = document.getElementById('disconnectBtn');
+        const fileInput = document.getElementById('fileInput');
+        const intervalInput = document.getElementById('interval');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const logArea = document.getElementById('logArea');
+        const statusSpan = document.getElementById('status');
+        const progressDiv = document.getElementById('progress');
+        const progressBar = document.getElementById('progressBar');
+        const clearLogBtn = document.getElementById('clearLogBtn');
+        const saveLogBtn = document.getElementById('saveLogBtn');
+        const manualInput = document.getElementById('manualInput');
+        const sendManualBtn = document.getElementById('sendManualBtn');
+        const lineEndingSelect = document.getElementById('lineEnding');
+        const showTimestampCheckbox = document.getElementById('showTimestamp');
+        const showReceivedCheckbox = document.getElementById('showReceived');
+        const newlineTimestampCheckbox = document.getElementById('newlineTimestamp');
+
+        // Обновление списка портов
+        async function updatePortsList() {
+            try {
+                const ports = await navigator.serial.getPorts();
+                availablePorts = ports;
+                
+                portSelect.innerHTML = '<option value="">-- Выберите порт --</option>';
+                
+                if (ports.length === 0) {
+                    const option = document.createElement('option');
+                    option.value = "";
+                    option.textContent = "Нет доступных портов. Нажмите 'Запросить порт'";
+                    portSelect.appendChild(option);
+                    connectBtn.disabled = true;
+                } else {
+                    ports.forEach((port, index) => {
+                        const option = document.createElement('option');
+                        option.value = index;
+                        option.textContent = `Порт ${index + 1}`;
+                        portSelect.appendChild(option);
+                    });
+                    connectBtn.disabled = false;
+                }
+            } catch (error) {
+                addLog('Ошибка при получении списка портов: ' + error.message, 'error');
+            }
+        }
+
+        // Запрос разрешения на доступ к порту
+        async function requestPort() {
+            try {
+                addLog('Запрос доступа к COM-порту...', 'info');
+                const newPort = await navigator.serial.requestPort();
+                addLog('Порт успешно запрошен', 'success');
+                await updatePortsList();
+                
+                const ports = await navigator.serial.getPorts();
+                const portIndex = ports.findIndex(p => p === newPort);
+                if (portIndex !== -1) {
+                    portSelect.value = portIndex;
+                    addLog(`Выбран порт ${portIndex + 1}`, 'success');
+                }
+            } catch (error) {
+                if (error.name !== 'NotFoundError') {
+                    addLog('Ошибка при запросе порта: ' + error.message, 'error');
+                } else {
+                    addLog('Запрос порта отменен пользователем', 'info');
+                }
+            }
+        }
+
+        // Подключение к порту
+        async function connect() {
+            if (port) {
+                await disconnect();
+            }
+
+            try {
+                const selectedIndex = portSelect.value;
+                if (!selectedIndex || selectedIndex === "") {
+                    addLog('Пожалуйста, выберите порт', 'error');
+                    return;
+                }
+
+                const selectedPort = availablePorts[parseInt(selectedIndex)];
+                if (!selectedPort) {
+                    addLog('Порт не найден. Попробуйте запросить порт заново', 'error');
+                    return;
+                }
+
+                const baudRate = parseInt(baudRateSelect.value);
+                
+                await selectedPort.open({ baudRate: baudRate });
+                port = selectedPort;
+                
+                writer = port.writable.getWriter();
+                
+                isConnected = true;
+                updateUI();
+                addLog(`Подключено к порту (скорость: ${baudRate} бод)`, 'success');
+                
+                readFromPort();
+                
+            } catch (error) {
+                addLog('Ошибка подключения: ' + error.message, 'error');
+                port = null;
+                isConnected = false;
+                updateUI();
+            }
+        }
+
+        // Чтение данных из порта
+        async function readFromPort() {
+            if (!port || !port.readable) return;
+            
+            try {
+                reader = port.readable.getReader();
+                const decoder = new TextDecoder();
+                receiveBuffer = '';
+                
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    
+                    const received = decoder.decode(value);
+                    
+                    if (showReceivedCheckbox.checked) {
+                        if (newlineTimestampCheckbox.checked) {
+                            // Накопление данных до символа перевода строки
+                            receiveBuffer += received;
+                            
+                            // Разбиваем по всем возможным символам перевода строки
+                            const lines = receiveBuffer.split(/\r?\n/);
+                            
+                            // Если последняя строка не закончена, оставляем её в буфере
+                            if (receiveBuffer.endsWith('\n') || receiveBuffer.endsWith('\r')) {
+                                for (let i = 0; i < lines.length - 1; i++) {
+                                    if (lines[i].trim() || lines[i].length > 0) {
+                                        addLogWithNewlineTimestamp(`< ${lines[i]}`, 'receive');
+                                    }
+                                }
+                                receiveBuffer = lines[lines.length - 1] || '';
+                            } else {
+                                // Если нет символа перевода строки в конце, показываем все полные строки
+                                for (let i = 0; i < lines.length - 1; i++) {
+                                    if (lines[i].trim() || lines[i].length > 0) {
+                                        addLogWithNewlineTimestamp(`< ${lines[i]}`, 'receive');
+                                    }
+                                }
+                                receiveBuffer = lines[lines.length - 1] || '';
+                            }
+                        } else {
+                            // Обычный режим - выводим сразу
+                            const lines = received.split(/\r?\n/);
+                            lines.forEach(line => {
+                                if (line.trim() || line.length > 0) {
+                                    addLog(`< ${line}`, 'receive');
+                                }
+                            });
+                        }
+                    }
+                }
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    addLog('Ошибка чтения: ' + error.message, 'error');
+                }
+            } finally {
+                if (reader) {
+                    reader.releaseLock();
+                    reader = null;
+                }
+            }
+        }
+        
+        // Добавление сообщения с новой временной меткой после перевода строки
+        function addLogWithNewlineTimestamp(message, type = 'info') {
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry log-${type}`;
+            
+            const now = new Date();
+            const timestamp = now.toLocaleTimeString();
+            
+            if (showTimestampCheckbox.checked) {
+                logEntry.innerHTML = `<span class="timestamp">[${timestamp}]</span> ${message}`;
+            } else {
+                logEntry.textContent = message;
+            }
+            
+            logArea.appendChild(logEntry);
+            logEntry.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // Отключение от порта
+        async function disconnect() {
+            if (isSending) {
+                stopSending();
+            }
+            
+            if (writer) {
+                try {
+                    await writer.close();
+                } catch (e) {}
+                writer = null;
+            }
+            
+            if (reader) {
+                try {
+                    await reader.cancel();
+                } catch (e) {}
+                reader = null;
+            }
+            
+            if (port) {
+                try {
+                    await port.close();
+                } catch (e) {}
+                port = null;
+            }
+            
+            isConnected = false;
+            receiveBuffer = '';
+            updateUI();
+            addLog('Отключено от порта', 'info');
+        }
+
+        // Получение символа конца строки
+        function getLineEnding() {
+            const ending = lineEndingSelect.value;
+            if (ending === '\\r\\n') return '\r\n';
+            if (ending === '\\n') return '\n';
+            if (ending === '\\r') return '\r';
+            return '';
+        }
+
+        // Отправка строки
+        async function sendLine(line, isManual = false) {
+            if (!writer || !isConnected) {
+                addLog('Нет подключения к порту', 'error');
+                return false;
+            }
+            
+            try {
+                const lineEnding = getLineEnding();
+                const data = line + lineEnding;
+                const encoder = new TextEncoder();
+                await writer.write(encoder.encode(data));
+                
+                const displayLine = line.length > 100 ? line.substring(0, 100) + '...' : line;
+                addLog(`> ${displayLine}${lineEnding ? ' [с окончанием]' : ' [без окончания]'}`, 'send');
+                return true;
+            } catch (error) {
+                addLog(`Ошибка отправки: ${error.message}`, 'error');
+                return false;
+            }
+        }
+
+        // Ручная отправка
+        async function sendManual() {
+            const text = manualInput.value.trim();
+            if (!text) {
+                addLog('Введите текст для отправки', 'error');
+                return;
+            }
+            
+            if (!isConnected) {
+                addLog('Сначала подключитесь к COM-порту', 'error');
+                return;
+            }
+            
+            await sendLine(text, true);
+            manualInput.value = '';
+            manualInput.focus();
+        }
+
+        // Начать отправку файла
+        async function startSending() {
+            if (!isConnected) {
+                addLog('Сначала подключитесь к COM-порту', 'error');
+                return;
+            }
+            
+            if (!fileInput.files || fileInput.files.length === 0) {
+                addLog('Выберите файл для отправки', 'error');
+                return;
+            }
+            
+            if (isSending) {
+                addLog('Отправка уже выполняется', 'error');
+                return;
+            }
+            
+            try {
+                const file = fileInput.files[0];
+                const text = await file.text();
+                linesToSend = text.split(/\r?\n/).filter(line => line.trim().length > 0);
+                totalLines = linesToSend.length;
+                
+                if (totalLines === 0) {
+                    addLog('Файл не содержит строк для отправки', 'error');
+                    return;
+                }
+                
+                currentLineIndex = 0;
+                isSending = true;
+                updateUI();
+                
+                progressDiv.style.display = 'block';
+                updateProgress();
+                
+                addLog(`Начинается отправка ${totalLines} строк с интервалом ${intervalInput.value} мс`, 'success');
+                
+                const sendNextLine = async () => {
+                    if (!isSending || currentLineIndex >= totalLines) {
+                        if (currentLineIndex >= totalLines) {
+                            finishSending();
+                        }
+                        return;
+                    }
+                    
+                    const line = linesToSend[currentLineIndex];
+                    const success = await sendLine(line);
+                    
+                    currentLineIndex++;
+                    updateProgress();
+                    
+                    if (success && isSending && currentLineIndex < totalLines) {
+                        sendInterval = setTimeout(sendNextLine, parseInt(intervalInput.value));
+                    } else if (currentLineIndex >= totalLines) {
+                        finishSending();
+                    }
+                };
+                
+                sendNextLine();
+                
+            } catch (error) {
+                addLog('Ошибка чтения файла: ' + error.message, 'error');
+                stopSending();
+            }
+        }
+        
+        // Завершение отправки
+        function finishSending() {
+            if (sendInterval) {
+                clearTimeout(sendInterval);
+                sendInterval = null;
+            }
+            
+            addLog(`Отправка завершена. Отправлено ${currentLineIndex} из ${totalLines} строк`, 'success');
+            isSending = false;
+            updateUI();
+            
+            setTimeout(() => {
+                progressDiv.style.display = 'none';
+                progressBar.style.width = '0%';
+            }, 2000);
+        }
+        
+        // Остановка отправки
+        function stopSending() {
+            if (sendInterval) {
+                clearTimeout(sendInterval);
+                sendInterval = null;
+            }
+            
+            if (isSending) {
+                addLog(`Отправка остановлена. Отправлено ${currentLineIndex} из ${totalLines} строк`, 'error');
+                isSending = false;
+                updateUI();
+                
+                setTimeout(() => {
+                    progressDiv.style.display = 'none';
+                    progressBar.style.width = '0%';
+                }, 2000);
+            }
+        }
+        
+        // Обновление прогресса
+        function updateProgress() {
+            const percent = (currentLineIndex / totalLines) * 100;
+            progressBar.style.width = percent + '%';
+            progressBar.textContent = `${Math.round(percent)}% (${currentLineIndex}/${totalLines})`;
+        }
+        
+        // Обновление состояния UI
+        function updateUI() {
+            connectBtn.disabled = !availablePorts.length || isConnected;
+            disconnectBtn.disabled = !isConnected;
+            startBtn.disabled = !isConnected || !fileInput.files || fileInput.files.length === 0 || isSending;
+            stopBtn.disabled = !isConnected || !isSending;
+            sendManualBtn.disabled = !isConnected;
+            
+            if (isConnected) {
+                statusSpan.textContent = 'Подключено';
+                statusSpan.className = 'status status-connected';
+            } else {
+                statusSpan.textContent = 'Отключено';
+                statusSpan.className = 'status status-disconnected';
+            }
+        }
+        
+        // Добавление сообщения в лог
+        function addLog(message, type = 'info') {
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry log-${type}`;
+            
+            if (showTimestampCheckbox.checked) {
+                const timestamp = new Date().toLocaleTimeString();
+                logEntry.innerHTML = `<span class="timestamp">[${timestamp}]</span> ${message}`;
+            } else {
+                logEntry.textContent = message;
+            }
+            
+            logArea.appendChild(logEntry);
+            logEntry.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        
+        // Сохранение лога в файл
+        function saveLog() {
+            const logEntries = logArea.querySelectorAll('.log-entry');
+            let logText = '';
+            
+            logEntries.forEach(entry => {
+                let text = '';
+                if (showTimestampCheckbox.checked) {
+                    const timestampElement = entry.querySelector('.timestamp');
+                    if (timestampElement) {
+                        text = timestampElement.outerHTML + entry.innerHTML.substring(entry.innerHTML.indexOf('</span>') + 7);
+                    } else {
+                        text = entry.textContent;
+                    }
+                } else {
+                    text = entry.textContent;
+                }
+                
+                // Удаляем HTML теги для текстового файла
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = text;
+                logText += tempDiv.textContent + '\n';
+            });
+            
+            const blob = new Blob([logText], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+            a.href = url;
+            a.download = `com_log_${timestamp}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            addLog(`Лог сохранен в файл: com_log_${timestamp}.txt`, 'success');
+        }
+        
+        // Очистка лога
+        function clearLog() {
+            logArea.innerHTML = '';
+            addLog('Лог очищен', 'info');
+        }
+        
+        // Обработка Enter в поле ручного ввода
+        manualInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && sendManualBtn.disabled === false) {
+                sendManual();
+            }
+        });
+        
+        // Обработка выбора файла
+        fileInput.addEventListener('change', () => {
+            updateUI();
+            if (fileInput.files.length > 0) {
+                addLog(`Выбран файл: ${fileInput.files[0].name} (${(fileInput.files[0].size / 1024).toFixed(2)} KB)`, 'success');
+            }
+        });
+        
+        // Обработчики событий
+        requestPortBtn.addEventListener('click', requestPort);
+        connectBtn.addEventListener('click', connect);
+        disconnectBtn.addEventListener('click', disconnect);
+        startBtn.addEventListener('click', startSending);
+        stopBtn.addEventListener('click', stopSending);
+        clearLogBtn.addEventListener('click', clearLog);
+        saveLogBtn.addEventListener('click', saveLog);
+        sendManualBtn.addEventListener('click', sendManual);
+        
+        // Проверка поддержки Web Serial API
+        if ('serial' in navigator) {
+            addLog('Web Serial API поддерживается', 'success');
+            updatePortsList();
+        } else {
+            addLog('Ваш браузер не поддерживает Web Serial API. Используйте Chrome/Edge 89+', 'error');
+            requestPortBtn.disabled = true;
+            connectBtn.disabled = true;
+        }
+        
+        if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+            addLog('Web Serial API требует HTTPS или localhost для работы', 'error');
+        }
+    </script>
+</body>
+</html>
