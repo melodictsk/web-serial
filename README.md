@@ -1,5 +1,7 @@
 Just open link and enjoy!
 
+
+
 https://melodictsk.github.io/web-serial/web-serial.html
 
 
@@ -115,8 +117,4 @@ Web application for sending data via COM port (Serial) with line-by-line file se
 \- HTTPS or localhost (security requirement)
 
 \- Physical or virtual COM device
-
-
-
-
 
