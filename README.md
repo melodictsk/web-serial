@@ -1,3 +1,9 @@
+Just open link and enjoy!
+
+https://melodictsk.github.io/web-serial/web-serial.html
+
+
+
 \# 📁 Web Serial Terminal \& File Sender
 
 
@@ -112,5 +118,5 @@ Web application for sending data via COM port (Serial) with line-by-line file se
 
 
 
-https://github.com/melodictsk/web-serial/blob/c47c1a68e32fd2c294455551ca5a8e69a8351875/web-serial.html
+
 
